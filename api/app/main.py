@@ -8,15 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import current_user, issue_token
 from app.db import engine, get_session
-from app.models import Base, Run, RunStatus, Trial, User
+from app.models import Run, RunStatus, Trial, User
 from app.schemas import LoginRequest, RunCreate, RunOut, RunPatch, TrialOut
 from app.services.authz import owned_run
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
     yield
     await engine.dispose()
 

@@ -24,7 +24,7 @@ services:
     command: azurite --blobHost 0.0.0.0
     ports: ["10000:10000"]
     healthcheck:
-      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/10000"]
+      test: ["CMD", "node", "-e", "const net=require('net');const socket=net.connect(10000,'127.0.0.1',()=>{socket.end();process.exit(0)});socket.on('error',()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 20

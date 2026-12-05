@@ -10,7 +10,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    status = sa.Enum("queued", "running", "succeeded", "failed", "cancelled", name="run_status")
+    status = sa.Enum(
+        "queued", "running", "succeeded", "failed", "cancelled",
+        name="run_status", create_type=False
+    )
     status.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "users",
@@ -74,4 +77,4 @@ def downgrade() -> None:
     op.drop_table("runs")
     op.drop_index("ix_users_username", table_name="users")
     op.drop_table("users")
-    sa.Enum(name="run_status").drop(op.get_bind(), checkfirst=True)
+    sa.Enum(name="run_status", create_type=False).drop(op.get_bind(), checkfirst=True)

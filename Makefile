@@ -7,7 +7,7 @@ test:
 	uv run --all-packages --group dev pytest
 lint:
 	uv run --all-packages --group dev ruff check .
-	uv run --all-packages --group dev mypy sim/src api/app worker
+	uv run --all-packages --group dev mypy --explicit-package-bases sim/src api/app worker agent/app
 fmt:
 	uv run --all-packages --group dev ruff format .
 bench:

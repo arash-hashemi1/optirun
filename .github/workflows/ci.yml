@@ -12,4 +12,5 @@ jobs:
         with:
           node-version: "20"
       - run: make lint
+      - run: docker compose up -d postgres
       - run: make test

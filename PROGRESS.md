@@ -1,7 +1,7 @@
 # Progress
 | Phase | Status | Date | Summary |
 |---|---|---|---|
-| 1 Foundation | BLOCKED | 2026-12-05 | Foundation code and local checks are in place; container startup and live API checks require Docker daemon access, which this environment denied. |
+| 1 Foundation | DONE | 2026-12-05 | Compose stack, fresh Alembic migration, PostgreSQL-backed API tests, auth and ownership checks, and Node 20 web build verified. |
 | 2 Execution pipeline | TODO | | |
 | 3 Dashboard and agent | TODO | | |
 | 4 Ship | TODO | | |
