@@ -4,6 +4,7 @@ up:
 down:
 	docker compose down
 test:
+	docker compose up -d --wait postgres redis azurite
 	uv run --all-packages --group dev pytest
 lint:
 	uv run --all-packages --group dev ruff check .
@@ -11,6 +12,6 @@ lint:
 fmt:
 	uv run --all-packages --group dev ruff format .
 bench:
-	@echo "Benchmark is implemented in Phase 2."
+	uv run --all-packages --group dev python experiments/bench.py
 index:
 	@echo "Documentation indexing is implemented in Phase 3."

@@ -34,6 +34,7 @@ services:
       dockerfile: api/Dockerfile
     environment:
       DATABASE_URL: postgresql+asyncpg://optirun:optirun@postgres:5432/optirun
+      REDIS_URL: redis://redis:6379/0
       ENV: ${ENV:-development}
       AUTH_PROVIDER: ${AUTH_PROVIDER:-dev}
       JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-key}
@@ -50,9 +51,15 @@ services:
     build:
       context: .
       dockerfile: worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://optirun:optirun@postgres:5432/optirun
+      OPTUNA_DATABASE_URL: postgresql+psycopg://optirun:optirun@postgres:5432/optirun
+      REDIS_URL: redis://redis:6379/0
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;}
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
+      api: {condition: service_healthy}
   agent:
     build:
       context: .

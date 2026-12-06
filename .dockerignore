@@ -1,5 +1,8 @@
 .git
+.env
 .venv
+.mypy_cache
+.ruff_cache
 **/__pycache__
 **/.pytest_cache
 web/node_modules
