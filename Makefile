@@ -4,7 +4,7 @@ up:
 down:
 	docker compose down
 test:
-	docker compose up -d --wait postgres redis azurite
+	docker compose up -d --build --wait
 	uv run --all-packages --group dev pytest
 lint:
 	uv run --all-packages --group dev ruff check .

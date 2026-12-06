@@ -26,17 +26,19 @@ def test_default_and_custom_cost_run_in_subprocess() -> None:
     assert evaluate_cost(source, signals()) == 12.0
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        "import os\ndef cost(signals): return 0",
-        "def cost(signals): return open('/etc/passwd').read()",
-        "def cost(signals): return signals.__class__",
-    ],
-)
-def test_rejects_disallowed_code(source: str) -> None:
+def test_rejects_import_os() -> None:
     with pytest.raises(SandboxError):
-        validate_source(source)
+        validate_source("import os\ndef cost(signals): return 0")
+
+
+def test_rejects_open_call() -> None:
+    with pytest.raises(SandboxError):
+        validate_source("def cost(signals): return open('/etc/passwd').read()")
+
+
+def test_rejects_dunder_access() -> None:
+    with pytest.raises(SandboxError):
+        validate_source("def cost(signals): return signals.__class__")
 
 
 def test_cost_times_out() -> None:
