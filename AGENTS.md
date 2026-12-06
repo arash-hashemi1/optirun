@@ -73,6 +73,9 @@ Makefile targets: `up`, `down`, `test`, `lint`, `fmt`, `bench`, `index` (agent d
 5. Check every acceptance criterion of the phase yourself and run any measurement it asks for.
 6. Update `PROGRESS.md` (status, date, one-line summary), commit it.
 7. Print the PHASE REPORT (format below) and **STOP**. Never start the next phase on your own.
+8. After printing every PHASE REPORT, write the exact same report to `reports/latest.md` (overwrite
+   it) and `reports/phase-<N>.md`, where `<N>` is the phase number. The report files are ignored by
+   git.
 
 **When the user pastes a message starting with `FIX:`:** apply only those fixes, rerun
 `make lint` and `make test`, commit, and print a PHASE REPORT with `Status: FIXED`.
