@@ -239,3 +239,7 @@ check passes.
 | 3 Dashboard and agent | TODO | | |
 | 4 Ship | TODO | | |
 ```
+
+## 8. Report files
+After printing every PHASE REPORT, also write the exact same report to `reports/latest.md`
+(overwrite it) and to `reports/phase-<N>.md`.
