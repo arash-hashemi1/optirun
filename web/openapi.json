@@ -27,6 +27,49 @@
         }
       }
     },
+    "/api/v1/cost-functions/draft": {
+      "post": {
+        "summary": "Draft Cost Function",
+        "operationId": "draft_cost_function_api_v1_cost_functions_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostFunctionDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostFunctionDraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/dev-login": {
       "post": {
         "summary": "Dev Login",
@@ -455,6 +498,57 @@
   },
   "components": {
     "schemas": {
+      "CostFunctionDraftOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "cited_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cited Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "explanation",
+          "cited_sections"
+        ],
+        "title": "CostFunctionDraftOut"
+      },
+      "CostFunctionDraftRequest": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Goal"
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "step",
+              "hill",
+              "stop_and_go"
+            ],
+            "title": "Scenario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "scenario"
+        ],
+        "title": "CostFunctionDraftRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {

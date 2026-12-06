@@ -64,3 +64,14 @@ class TrialOut(BaseModel):
 
 class SignalsOut(BaseModel):
     signals: dict[str, list[float]]
+
+
+class CostFunctionDraftRequest(BaseModel):
+    goal: str = Field(min_length=3, max_length=1000)
+    scenario: Literal["step", "hill", "stop_and_go"]
+
+
+class CostFunctionDraftOut(BaseModel):
+    code: str
+    explanation: str
+    cited_sections: list[str]

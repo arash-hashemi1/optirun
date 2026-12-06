@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cost-functions/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Cost Function */
+        post: operations["draft_cost_function_api_v1_cost_functions_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/dev-login": {
         parameters: {
             query?: never;
@@ -146,6 +163,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CostFunctionDraftOut */
+        CostFunctionDraftOut: {
+            /** Code */
+            code: string;
+            /** Explanation */
+            explanation: string;
+            /** Cited Sections */
+            cited_sections: string[];
+        };
+        /** CostFunctionDraftRequest */
+        CostFunctionDraftRequest: {
+            /** Goal */
+            goal: string;
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "step" | "hill" | "stop_and_go";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -305,6 +341,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    draft_cost_function_api_v1_cost_functions_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostFunctionDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostFunctionDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

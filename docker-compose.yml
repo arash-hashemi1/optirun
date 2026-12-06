@@ -39,6 +39,8 @@ services:
       AUTH_PROVIDER: ${AUTH_PROVIDER:-dev}
       JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-key}
       AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;}
+      AGENT_URL: http://agent:8001
+      AGENT_INTERNAL_TOKEN: ${AGENT_INTERNAL_TOKEN:-local-agent-token}
     ports: ["8000:8000"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -66,8 +68,18 @@ services:
       context: .
       dockerfile: agent/Dockerfile
     ports: ["8001:8001"]
+    environment:
+      AGENT_INTERNAL_TOKEN: ${AGENT_INTERNAL_TOKEN:-local-agent-token}
+      AGENT_DATABASE_URL: postgresql://optirun:optirun@postgres:5432/optirun
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      EMBEDDER: ${EMBEDDER:-fastembed}
+      FASTEMBED_CACHE_PATH: /models/fastembed
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
+    volumes:
+      - agent-model-cache:/models/fastembed
     depends_on:
-      postgres: {condition: service_healthy}
+      api: {condition: service_healthy}
       redis: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
@@ -81,3 +93,5 @@ services:
       VITE_API_URL: http://localhost:8000
     depends_on:
       api: {condition: service_healthy}
+volumes:
+  agent-model-cache:

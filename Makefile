@@ -5,7 +5,7 @@ down:
 	docker compose down
 test:
 	docker compose up -d --build --wait
-	uv run --all-packages --group dev pytest
+	EMBEDDER=fake uv run --all-packages --group dev pytest
 	npm --prefix web ci
 	npm --prefix web test -- --run
 lint:
@@ -18,7 +18,8 @@ fmt:
 bench:
 	uv run --all-packages --group dev python experiments/bench.py
 index:
-	@echo "Documentation indexing is implemented in Phase 3."
+	docker compose up -d --wait postgres api
+	uv run --package optirun-agent python -m agent.app.retrieval
 types:
 	uv run --package optirun-api python scripts/export_openapi.py web/openapi.json
 	npm --prefix web run types

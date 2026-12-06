@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from typing import Any, cast
 from uuid import UUID
 
+import httpx
 from azure.core.exceptions import ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -20,8 +21,18 @@ from app.auth import current_user, issue_token
 from app.db import engine, get_session
 from app.models import Run, RunStatus, Trial, User
 from app.redis_client import get_redis, redis_client
-from app.schemas import LoginRequest, RunCreate, RunOut, RunPatch, SignalsOut, TrialOut
+from app.schemas import (
+    CostFunctionDraftOut,
+    CostFunctionDraftRequest,
+    LoginRequest,
+    RunCreate,
+    RunOut,
+    RunPatch,
+    SignalsOut,
+    TrialOut,
+)
 from app.services.authz import owned_run
+from app.services.rate_limit import enforce_user_minute_limit
 
 
 @asynccontextmanager
@@ -37,13 +48,37 @@ app.add_middleware(
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
+    allow_headers=["*"],
 )
 
 
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/api/v1/cost-functions/draft", response_model=CostFunctionDraftOut)
+async def draft_cost_function(
+    body: CostFunctionDraftRequest,
+    user: User = Depends(current_user),
+    redis: Redis = Depends(get_redis),
+) -> CostFunctionDraftOut:
+    await enforce_user_minute_limit(redis, str(user.id))
+    base_url = os.environ.get("AGENT_URL", "http://localhost:8001").rstrip("/")
+    internal_token = os.environ.get("AGENT_INTERNAL_TOKEN", "local-agent-token")
+    try:
+        async with httpx.AsyncClient(timeout=180) as client:
+            response = await client.post(
+                f"{base_url}/draft",
+                headers={"X-Internal-Token": internal_token},
+                json=body.model_dump(),
+            )
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=503, detail="Drafting agent is unavailable") from exc
+    if response.status_code >= 400:
+        detail = response.json().get("detail", "Drafting agent rejected the request")
+        raise HTTPException(status_code=response.status_code, detail=detail)
+    return CostFunctionDraftOut.model_validate(response.json())
 
 
 @app.post("/api/v1/auth/dev-login")

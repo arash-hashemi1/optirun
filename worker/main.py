@@ -15,7 +15,9 @@ async def main() -> None:
         "DATABASE_URL", "postgresql+asyncpg://optirun:optirun@localhost:5432/optirun"
     )
     redis = Redis.from_url(
-        os.environ.get("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True
+        os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+        decode_responses=True,
+        socket_timeout=10,
     )
     engine = create_async_engine(database_url, pool_pre_ping=True)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
