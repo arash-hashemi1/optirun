@@ -1,10 +1,16 @@
+import csv
+import io
 import json
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any, cast
 from uuid import UUID
 
+from azure.core.exceptions import ResourceNotFoundError
+from azure.storage.blob import BlobServiceClient
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +20,7 @@ from app.auth import current_user, issue_token
 from app.db import engine, get_session
 from app.models import Run, RunStatus, Trial, User
 from app.redis_client import get_redis, redis_client
-from app.schemas import LoginRequest, RunCreate, RunOut, RunPatch, TrialOut
+from app.schemas import LoginRequest, RunCreate, RunOut, RunPatch, SignalsOut, TrialOut
 from app.services.authz import owned_run
 
 
@@ -26,6 +32,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="OptiRun API", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
+)
 
 
 @app.get("/health")
@@ -127,6 +140,35 @@ async def list_trials(
         select(Trial).where(Trial.run_id == run_id).order_by(Trial.number)
     )
     return list(result)
+
+
+@app.get("/api/v1/runs/{run_id}/signals", response_model=SignalsOut)
+async def best_signals(
+    run_id: UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> SignalsOut:
+    await owned_run(session, run_id, user)
+    connection_string = os.environ.get(
+        "AZURE_STORAGE_CONNECTION_STRING",
+        "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;"
+        "AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;"
+        "BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;",
+    )
+    service = BlobServiceClient.from_connection_string(connection_string)
+    try:
+        content = (
+            service.get_blob_client("runs", f"{run_id}/best_signals.csv").download_blob().readall()
+        )
+    except ResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Best trial signals are not available") from exc
+    finally:
+        service.close()
+    reader = csv.DictReader(io.StringIO(content.decode()))
+    rows = list(reader)
+    return SignalsOut(
+        signals={name: [float(row[name]) for row in rows] for name in reader.fieldnames or []}
+    )
 
 
 @app.get("/api/v1/runs/{run_id}/events")
