@@ -25,32 +25,43 @@ def load_document_sections(path: Path = SIMULATOR_DOC) -> list[Section]:
 def index_sections(sections: list[Section], embedder: Embedder, dsn: str | None = None) -> int:
     with psycopg.connect(dsn or database_url()) as connection:
         register_vector(connection)
+        connection.execute("LOCK TABLE agent_document_sections IN EXCLUSIVE MODE")
+        connection.execute("DELETE FROM agent_document_sections")
         connection.cursor().executemany(
-            "INSERT INTO agent_document_sections (heading, content, embedding) VALUES (%s, %s, %s) "
-            "ON CONFLICT (heading) DO UPDATE SET content = EXCLUDED.content, "
-            "embedding = EXCLUDED.embedding",
+            "INSERT INTO agent_document_sections (heading, content, embedding, embedder) "
+            "VALUES (%s, %s, %s, %s)",
             [
-                (section.heading, section.content, embedder.embed(section.text))
+                (section.heading, section.content, embedder.embed(section.text), embedder.identity)
                 for section in sections
             ],
         )
     return len(sections)
 
 
-def ensure_index(embedder: Embedder) -> None:
-    with psycopg.connect(database_url()) as connection:
-        row = connection.execute("SELECT count(*) FROM agent_document_sections").fetchone()
-    count = row[0] if row else 0
-    if count == 0:
-        index_sections(load_document_sections(), embedder)
+def _matches(connection: psycopg.Connection, embedder: Embedder) -> bool:
+    rows = connection.execute("SELECT DISTINCT embedder FROM agent_document_sections")
+    return rows.fetchall() == [(embedder.identity,)]
+
+
+def ensure_index(embedder: Embedder, dsn: str | None = None) -> None:
+    with psycopg.connect(dsn or database_url()) as connection:
+        if _matches(connection, embedder):
+            return
+    index_sections(load_document_sections(), embedder, dsn)
 
 
 def retrieve_sections(
     goal: str, embedder: Embedder, dsn: str | None = None, limit: int = 4
 ) -> list[Section]:
-    ensure_index(embedder)
+    ensure_index(embedder, dsn)
     with psycopg.connect(dsn or database_url()) as connection:
         register_vector(connection)
+        # Keep the index stable between the identity check and the similarity query.
+        connection.execute("LOCK TABLE agent_document_sections IN SHARE MODE")
+        if not _matches(connection, embedder):
+            raise RuntimeError(
+                f"Embedding index mismatch after rebuild: expected {embedder.identity}"
+            )
         rows = connection.execute(
             "SELECT heading, content FROM agent_document_sections "
             "ORDER BY embedding <=> %s::vector LIMIT %s",

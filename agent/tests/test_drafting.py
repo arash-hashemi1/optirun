@@ -69,6 +69,6 @@ def test_fake_embedder_is_deterministic_and_384_dimensions() -> None:
 
 @pytest.mark.real_model
 @pytest.mark.skipif(os.environ.get("RUN_REAL_EMBEDDER") != "1", reason="local model check only")
-def test_fastembed_model_locally_only() -> None:
+def test_real_fastembed_model_locally_only() -> None:
     embedder = make_embedder("fastembed")
     assert len(embedder.embed("reduce speed overshoot")) == 384

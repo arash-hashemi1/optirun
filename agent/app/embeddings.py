@@ -10,12 +10,16 @@ EMBEDDING_DIMENSIONS = 384
 
 
 class Embedder:
+    identity: str
+
     def embed(self, text: str) -> list[float]:
         raise NotImplementedError
 
 
 class FakeEmbedder(Embedder):
     """Small deterministic signed hash embedding for unit tests and offline checks."""
+
+    identity = "fake"
 
     def embed(self, text: str) -> list[float]:
         vector = [0.0] * EMBEDDING_DIMENSIONS
@@ -32,10 +36,13 @@ class FakeEmbedder(Embedder):
 
 
 class FastEmbedder(Embedder):
+    model_name = "BAAI/bge-small-en-v1.5"
+    identity = f"fastembed:{model_name}"
+
     def __init__(self) -> None:
         from fastembed import TextEmbedding
 
-        self._model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+        self._model = TextEmbedding(model_name=self.model_name)
 
     def embed(self, text: str) -> list[float]:
         vector = next(iter(self._model.embed([text])))
